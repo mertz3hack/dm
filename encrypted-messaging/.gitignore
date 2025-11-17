@@ -1,0 +1,42 @@
+# Environment files
+.env
+
+# Database config (if it contains sensitive data)
+# Uncomment if you don't want to commit database config
+# server/config/database.php
+
+# Storage
+storage/files/*
+!storage/files/.gitkeep
+
+# Logs
+*.log
+logs/
+error.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+cache/
+
+# Node modules (if you add any JS build tools later)
+node_modules/
+
+# Vendor (if using Composer)
+vendor/
+
+# Backup files
+*.bak
+*.backup
+*~

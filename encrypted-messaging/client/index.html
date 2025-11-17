@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encrypted Messaging Platform - Demo</title>
+
+    <!-- Messaging Platform Styles -->
+    <link rel="stylesheet" href="css/messaging.css">
+
+    <!-- Load libsodium from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.11/dist/browsers/sodium.js"></script>
+</head>
+<body>
+    <!-- Messaging Container -->
+    <div id="messaging-app"></div>
+
+    <!-- Load Messaging Platform Scripts -->
+    <script src="js/encryption.js"></script>
+    <script src="js/websocket-client.js"></script>
+    <script src="js/messaging.js"></script>
+    <script src="js/ui.js"></script>
+
+    <!-- Initialize Application -->
+    <script>
+        // Configuration
+        const config = {
+            apiBaseUrl: 'http://localhost/encrypted-messaging/server/api',
+            wsUrl: 'ws://localhost:8080'
+        };
+
+        // Initialize messaging client
+        const messagingClient = new MessagingClient(config);
+
+        // Initialize UI
+        const messagingUI = new MessagingUI('messaging-app', messagingClient);
+
+        console.log('Encrypted Messaging Platform initialized');
+    </script>
+</body>
+</html>
