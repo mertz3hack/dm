@@ -13,6 +13,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/User.php';
 require_once __DIR__ . '/../classes/Message.php';
 require_once __DIR__ . '/../classes/WebSocketSession.php';
+require_once __DIR__ . '/../classes/AudioCall.php';
 
 class WebSocketServer {
     private $host;
@@ -24,6 +25,7 @@ class WebSocketServer {
     private $user;
     private $message;
     private $session;
+    private $audioCall;
 
     public function __construct($host = '0.0.0.0', $port = 8080) {
         $this->host = $host;
@@ -32,9 +34,10 @@ class WebSocketServer {
         $this->user = new User();
         $this->message = new Message();
         $this->session = new WebSocketSession();
+        $this->audioCall = new AudioCall();
 
-        echo "Encrypted Messaging WebSocket Server\n";
-        echo "====================================\n\n";
+        echo "Encrypted Messaging & Audio Calls WebSocket Server\n";
+        echo "==================================================\n\n";
     }
 
     public function start() {
@@ -143,6 +146,27 @@ class WebSocketServer {
 
                 case 'status':
                     $this->handleStatus($client, $message);
+                    break;
+
+                // Audio/Video Call Signaling
+                case 'call_initiate':
+                    $this->handleCallInitiate($client, $message);
+                    break;
+
+                case 'call_answer':
+                    $this->handleCallAnswer($client, $message);
+                    break;
+
+                case 'call_reject':
+                    $this->handleCallReject($client, $message);
+                    break;
+
+                case 'call_end':
+                    $this->handleCallEnd($client, $message);
+                    break;
+
+                case 'call_signal':
+                    $this->handleCallSignal($client, $message);
                     break;
 
                 case 'ping':
@@ -436,6 +460,192 @@ class WebSocketServer {
 
     private function getClientId($client) {
         return (int)$client;
+    }
+
+    /**
+     * Audio Call Handlers
+     */
+
+    private function handleCallInitiate($client, $message) {
+        $clientId = $this->getClientId($client);
+
+        if (!isset($this->clients[$clientId]['authenticated'])) {
+            throw new Exception('Not authenticated');
+        }
+
+        $userId = $this->clients[$clientId]['user_id'];
+        $calleeId = $message['calleeId'];
+        $callType = $message['callType'] ?? 'audio';
+
+        // Create call session
+        $callId = $this->audioCall->initiateCall($userId, $calleeId, $callType);
+
+        // Send confirmation to caller
+        $this->send($client, json_encode([
+            'type' => 'call_initiated',
+            'call_id' => $callId
+        ]));
+
+        // Notify callee if online
+        if (isset($this->userSessions[$calleeId])) {
+            $calleeClient = $this->userSessions[$calleeId];
+            $callerData = $this->user->getUserById($userId);
+
+            $this->send($calleeClient, json_encode([
+                'type' => 'incoming_call',
+                'call_id' => $callId,
+                'caller_id' => $userId,
+                'caller_username' => $callerData['username'],
+                'call_type' => $callType
+            ]));
+
+            // Mark as ringing
+            $this->audioCall->setCallRinging($callId);
+        }
+
+        echo "Call initiated: {$userId} -> {$calleeId} (Call ID: {$callId})\n";
+    }
+
+    private function handleCallAnswer($client, $message) {
+        $clientId = $this->getClientId($client);
+
+        if (!isset($this->clients[$clientId]['authenticated'])) {
+            throw new Exception('Not authenticated');
+        }
+
+        $userId = $this->clients[$clientId]['user_id'];
+        $callId = $message['callId'];
+
+        // Answer the call
+        $this->audioCall->answerCall($callId, $userId);
+
+        // Get call details
+        $call = $this->audioCall->getCallSession($callId);
+
+        // Send confirmation to callee
+        $this->send($client, json_encode([
+            'type' => 'call_answered',
+            'call_id' => $callId
+        ]));
+
+        // Notify caller if online
+        if (isset($this->userSessions[$call['caller_id']])) {
+            $callerClient = $this->userSessions[$call['caller_id']];
+
+            $this->send($callerClient, json_encode([
+                'type' => 'call_answered',
+                'call_id' => $callId
+            ]));
+        }
+
+        echo "Call answered: Call ID {$callId}\n";
+    }
+
+    private function handleCallReject($client, $message) {
+        $clientId = $this->getClientId($client);
+
+        if (!isset($this->clients[$clientId]['authenticated'])) {
+            throw new Exception('Not authenticated');
+        }
+
+        $userId = $this->clients[$clientId]['user_id'];
+        $callId = $message['callId'];
+
+        // Reject the call
+        $this->audioCall->rejectCall($callId, $userId);
+
+        // Get call details
+        $call = $this->audioCall->getCallSession($callId);
+
+        // Send confirmation to callee
+        $this->send($client, json_encode([
+            'type' => 'call_rejected',
+            'call_id' => $callId
+        ]));
+
+        // Notify caller if online
+        if (isset($this->userSessions[$call['caller_id']])) {
+            $callerClient = $this->userSessions[$call['caller_id']];
+
+            $this->send($callerClient, json_encode([
+                'type' => 'call_rejected',
+                'call_id' => $callId
+            ]));
+        }
+
+        echo "Call rejected: Call ID {$callId}\n";
+    }
+
+    private function handleCallEnd($client, $message) {
+        $clientId = $this->getClientId($client);
+
+        if (!isset($this->clients[$clientId]['authenticated'])) {
+            throw new Exception('Not authenticated');
+        }
+
+        $userId = $this->clients[$clientId]['user_id'];
+        $callId = $message['callId'];
+        $endReason = $message['endReason'] ?? 'normal';
+
+        // Get call details before ending
+        $call = $this->audioCall->getCallSession($callId);
+
+        // End the call
+        $duration = $this->audioCall->endCall($callId, $userId, $endReason);
+
+        // Determine the other party
+        $otherUserId = ($call['caller_id'] == $userId) ? $call['callee_id'] : $call['caller_id'];
+
+        // Send confirmation to initiator
+        $this->send($client, json_encode([
+            'type' => 'call_ended',
+            'call_id' => $callId,
+            'duration' => $duration
+        ]));
+
+        // Notify other party if online
+        if (isset($this->userSessions[$otherUserId])) {
+            $otherClient = $this->userSessions[$otherUserId];
+
+            $this->send($otherClient, json_encode([
+                'type' => 'call_ended',
+                'call_id' => $callId,
+                'duration' => $duration,
+                'end_reason' => $endReason
+            ]));
+        }
+
+        echo "Call ended: Call ID {$callId}, Duration: {$duration}s\n";
+    }
+
+    private function handleCallSignal($client, $message) {
+        $clientId = $this->getClientId($client);
+
+        if (!isset($this->clients[$clientId]['authenticated'])) {
+            throw new Exception('Not authenticated');
+        }
+
+        $userId = $this->clients[$clientId]['user_id'];
+        $callId = $message['callId'];
+        $toUserId = $message['toUserId'];
+        $signalType = $message['signalType'];
+        $signalData = $message['signalData'];
+
+        // Save signaling data
+        $this->audioCall->saveSignalingData($callId, $userId, $toUserId, $signalType, $signalData);
+
+        // Forward signal to recipient if online
+        if (isset($this->userSessions[$toUserId])) {
+            $recipientClient = $this->userSessions[$toUserId];
+
+            $this->send($recipientClient, json_encode([
+                'type' => 'call_signal',
+                'call_id' => $callId,
+                'from_user_id' => $userId,
+                'signal_type' => $signalType,
+                'signal_data' => $signalData
+            ]));
+        }
     }
 }
 

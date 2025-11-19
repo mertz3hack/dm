@@ -1,0 +1,382 @@
+/**
+ * Audio Call UI Styles
+ * Standalone styling for audio/video calling interface
+ */
+
+/* Call Overlay */
+.audio-call-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.audio-call-overlay.hidden {
+    display: none;
+}
+
+/* Call Screen */
+.call-screen {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.call-screen.hidden {
+    display: none;
+}
+
+.call-container {
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    color: white;
+}
+
+/* Incoming Call */
+.caller-info {
+    margin-bottom: 60px;
+}
+
+.caller-avatar,
+.contact-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 600;
+    color: white;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+    }
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 20px rgba(102, 126, 234, 0);
+    }
+}
+
+.caller-name {
+    font-size: 32px;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.call-type {
+    font-size: 18px;
+    color: #ccc;
+}
+
+/* Call Actions */
+.call-actions {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+}
+
+.call-btn {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.call-btn .icon {
+    font-size: 32px;
+    margin-bottom: 4px;
+}
+
+.call-btn.answer {
+    background: #4caf50;
+    color: white;
+}
+
+.call-btn.answer:hover {
+    background: #45a049;
+    transform: scale(1.1);
+}
+
+.call-btn.reject {
+    background: #f44336;
+    color: white;
+}
+
+.call-btn.reject:hover {
+    background: #da190b;
+    transform: scale(1.1);
+}
+
+/* Active Call */
+.call-header {
+    margin-bottom: 40px;
+}
+
+.contact-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+
+.contact-info .contact-avatar {
+    width: 80px;
+    height: 80px;
+    font-size: 32px;
+    margin: 0;
+    animation: none;
+}
+
+.contact-info h3 {
+    font-size: 24px;
+    margin-bottom: 4px;
+}
+
+.call-status {
+    font-size: 14px;
+    color: #ccc;
+}
+
+.call-timer {
+    font-size: 48px;
+    font-weight: 300;
+    margin: 40px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Call Controls */
+.call-controls {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 60px;
+}
+
+.control-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+}
+
+.control-btn .icon {
+    font-size: 24px;
+}
+
+.control-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
+}
+
+.control-btn.end-call {
+    background: #f44336;
+    width: 70px;
+    height: 70px;
+}
+
+.control-btn.end-call:hover {
+    background: #da190b;
+}
+
+.control-btn.muted {
+    background: rgba(244, 67, 54, 0.8);
+}
+
+/* Call Trigger Button */
+.call-trigger {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.call-trigger.hidden {
+    display: none;
+}
+
+.call-trigger-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #667eea;
+    color: white;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s;
+}
+
+.call-trigger-btn .icon {
+    font-size: 28px;
+}
+
+.call-trigger-btn:hover {
+    background: #5568d3;
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    .caller-avatar,
+    .contact-avatar {
+        width: 100px;
+        height: 100px;
+        font-size: 40px;
+    }
+
+    .caller-name {
+        font-size: 24px;
+    }
+
+    .call-type {
+        font-size: 16px;
+    }
+
+    .call-btn {
+        width: 70px;
+        height: 70px;
+    }
+
+    .call-btn .icon {
+        font-size: 28px;
+    }
+
+    .call-timer {
+        font-size: 36px;
+    }
+
+    .control-btn {
+        width: 50px;
+        height: 50px;
+    }
+
+    .control-btn .icon {
+        font-size: 20px;
+    }
+
+    .control-btn.end-call {
+        width: 60px;
+        height: 60px;
+    }
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.audio-call-overlay {
+    animation: fadeIn 0.3s ease;
+}
+
+.call-container {
+    animation: slideUp 0.4s ease;
+}
+
+/* Connection Quality Indicator */
+.connection-quality {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 20px;
+    font-size: 12px;
+    color: white;
+}
+
+.quality-bars {
+    display: flex;
+    gap: 2px;
+}
+
+.quality-bar {
+    width: 3px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+}
+
+.quality-bar.active {
+    background: #4caf50;
+}
+
+/* Volume Indicator */
+.volume-indicator {
+    position: absolute;
+    bottom: 140px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.volume-level {
+    height: 100%;
+    background: #4caf50;
+    transition: width 0.1s;
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+    .audio-call-overlay {
+        background: rgba(0, 0, 0, 0.95);
+    }
+}

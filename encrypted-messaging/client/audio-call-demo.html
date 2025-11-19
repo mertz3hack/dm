@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Call Module - Standalone Demo</title>
+
+    <!-- Audio Call Styles -->
+    <link rel="stylesheet" href="css/audio-call.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .demo-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .auth-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 12px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
+        .call-controls-demo {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .info {
+            font-size: 13px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .contact-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .contact-item {
+            padding: 10px 16px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .contact-item:hover {
+            background: #e8eaf6;
+            border-color: #667eea;
+        }
+
+        .call-history {
+            margin-top: 15px;
+        }
+
+        .call-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .call-item:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.incoming {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .badge.outgoing {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .badge.missed {
+            background: #ffebee;
+            color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <h1>📞 Audio Call Module</h1>
+        <p class="subtitle">Standalone WebRTC audio calling - independent of messaging</p>
+
+        <!-- Authentication -->
+        <div class="section auth-section">
+            <h2>1. Login</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <button id="login-btn">Login</button>
+            <button id="register-btn">Register</button>
+            <div class="info">Demo accounts: user1/user2 (password: password123)</div>
+        </div>
+
+        <!-- Status -->
+        <div id="status" class="status hidden">
+            <strong>Status:</strong> <span id="status-text"></span>
+        </div>
+
+        <!-- Call Controls -->
+        <div id="call-section" class="section hidden">
+            <h2>2. Make a Call</h2>
+            <div class="contact-list" id="contact-list">
+                <p>Loading contacts...</p>
+            </div>
+            <div class="call-controls-demo">
+                <input type="text" id="call-user-id" placeholder="User ID to call" style="flex: 1; margin-bottom: 0;">
+                <button id="audio-call-btn">📞 Audio Call</button>
+                <button id="video-call-btn">📹 Video Call</button>
+            </div>
+        </div>
+
+        <!-- Call History -->
+        <div id="history-section" class="section hidden">
+            <h2>3. Call History</h2>
+            <div class="call-history" id="call-history">
+                <p>No calls yet</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Call UI Container -->
+    <div id="audio-call-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/websocket-client.js"></script>
+    <script src="js/audio-call.js"></script>
+    <script src="js/audio-call-ui.js"></script>
+
+    <script>
+        // Configuration
+        const config = {
+            apiBaseUrl: 'http://localhost/encrypted-messaging/server/api',
+            wsUrl: 'ws://localhost:8080'
+        };
+
+        let wsClient = null;
+        let callClient = null;
+        let callUI = null;
+        let authToken = null;
+        let currentUser = null;
+
+        // Login
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                alert('Please enter username and password');
+                return;
+            }
+
+            try {
+                // Login via API
+                const response = await fetch(config.apiBaseUrl + '/auth.php?action=login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    authToken = data.token;
+                    currentUser = data.user;
+
+                    // Initialize WebSocket
+                    wsClient = new WebSocketClient(config.wsUrl, authToken);
+                    wsClient.connect();
+
+                    // Initialize call client
+                    callClient = new AudioCallClient(config);
+                    await callClient.init(authToken, currentUser);
+                    callClient.setWebSocket(wsClient);
+
+                    // Initialize call UI
+                    callUI = new AudioCallUI('audio-call-container', callClient);
+
+                    // Show logged in state
+                    showStatus(`Logged in as ${currentUser.username}`);
+                    document.querySelector('.auth-section').style.display = 'none';
+                    document.getElementById('call-section').classList.remove('hidden');
+                    document.getElementById('history-section').classList.remove('hidden');
+
+                    // Load contacts and history
+                    await loadContacts();
+                    await loadCallHistory();
+                } else {
+                    alert('Login failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Login error: ' + error.message);
+            }
+        });
+
+        // Register
+        document.getElementById('register-btn').addEventListener('click', () => {
+            alert('For demo: Use existing accounts (user1/user2) or implement registration');
+        });
+
+        // Make audio call
+        document.getElementById('audio-call-btn').addEventListener('click', () => {
+            const userId = document.getElementById('call-user-id').value;
+            if (!userId) {
+                alert('Please enter user ID');
+                return;
+            }
+            callUI.startCall(parseInt(userId), `User ${userId}`, 'audio');
+        });
+
+        // Make video call
+        document.getElementById('video-call-btn').addEventListener('click', () => {
+            const userId = document.getElementById('call-user-id').value;
+            if (!userId) {
+                alert('Please enter user ID');
+                return;
+            }
+            callUI.startCall(parseInt(userId), `User ${userId}`, 'video');
+        });
+
+        // Load contacts
+        async function loadContacts() {
+            try {
+                const response = await fetch(config.apiBaseUrl + '/contacts.php?action=list', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await response.json();
+
+                if (data.success && data.contacts.length > 0) {
+                    const contactList = document.getElementById('contact-list');
+                    contactList.innerHTML = data.contacts.map(contact => `
+                        <div class="contact-item" onclick="makeCall(${contact.contact_id}, '${contact.username}')">
+                            ${contact.username}
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Failed to load contacts:', error);
+            }
+        }
+
+        // Load call history
+        async function loadCallHistory() {
+            try {
+                const history = await callClient.getCallHistory();
+
+                if (history.length > 0) {
+                    const historyEl = document.getElementById('call-history');
+                    historyEl.innerHTML = history.map(call => {
+                        const name = call.direction === 'outgoing' ? call.callee_username : call.caller_username;
+                        const duration = call.duration ? `${Math.floor(call.duration / 60)}:${String(call.duration % 60).padStart(2, '0')}` : '-';
+
+                        return `
+                            <div class="call-item">
+                                <div>
+                                    <strong>${name}</strong>
+                                    <br>
+                                    <span class="badge ${call.direction}">${call.direction}</span>
+                                    ${call.status === 'missed' ? '<span class="badge missed">missed</span>' : ''}
+                                </div>
+                                <div style="text-align: right;">
+                                    <div>${duration}</div>
+                                    <div style="font-size: 12px; color: #999;">
+                                        ${new Date(call.started_at).toLocaleString()}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    document.getElementById('call-history').innerHTML = '<p>No calls yet</p>';
+                }
+            } catch (error) {
+                console.error('Failed to load call history:', error);
+            }
+        }
+
+        // Make call from contact
+        function makeCall(userId, userName) {
+            callUI.startCall(userId, userName, 'audio');
+        }
+
+        // Show status
+        function showStatus(text) {
+            document.getElementById('status').classList.remove('hidden');
+            document.getElementById('status-text').textContent = text;
+        }
+    </script>
+</body>
+</html>
